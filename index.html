@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ishikawa Builder: Gaming Edition</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #050507;
+            --accent-cyan: #00f2ff;
+            --accent-purple: #b200ff;
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --text-main: #ffffff;
+            --text-dim: #a0a0b0;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            overflow-x: hidden;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Controls / Header */
+        header {
+            background: rgba(0, 0, 0, 0.8);
+            border-bottom: 1px solid var(--glass-border);
+            padding: 20px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            text-transform: uppercase;
+            background: linear-gradient(90deg, var(--accent-cyan), var(--accent-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .actions button {
+            background: var(--accent-purple);
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 5px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-left: 10px;
+        }
+
+        .actions button:hover {
+            opacity: 0.9;
+            transform: scale(1.05);
+        }
+
+        .actions button.secondary {
+            background: transparent;
+            border: 1px solid var(--accent-cyan);
+            color: var(--accent-cyan);
+        }
+
+        /* Instructions */
+        .instructions {
+            text-align: center;
+            padding: 20px;
+            color: var(--text-dim);
+            font-size: 0.9rem;
+        }
+
+        /* The Diagram Area */
+        .workspace {
+            flex-grow: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 40px;
+            overflow: auto;
+        }
+
+        .ishikawa-wrapper {
+            position: relative;
+            width: 1100px;
+            height: 600px;
+            /* Scale for smaller screens handled via JS zoom or just scroll */
+        }
+
+        /* Spine */
+        .spine {
+            position: absolute;
+            top: 50%;
+            left: 50px;
+            right: 200px;
+            height: 6px;
+            background: linear-gradient(90deg, var(--accent-cyan), var(--accent-purple));
+            transform: translateY(-50%);
+            border-radius: 3px;
+            box-shadow: 0 0 15px rgba(0, 242, 255, 0.2);
+            z-index: 1;
+        }
+
+        .spine::after {
+            content: '';
+            position: absolute;
+            right: -20px;
+            top: -10px;
+            border-top: 13px solid transparent;
+            border-bottom: 13px solid transparent;
+            border-left: 25px solid var(--accent-purple);
+        }
+
+        /* Fish Head (Problem) */
+        .fish-head-container {
+            position: absolute;
+            top: 50%;
+            right: 0;
+            transform: translateY(-50%);
+            width: 180px;
+            height: 120px;
+            z-index: 5;
+        }
+
+        .fish-head {
+            width: 100%;
+            height: 100%;
+            background: rgba(20, 20, 25, 0.9);
+            border: 2px solid var(--accent-cyan);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+            box-shadow: 0 0 20px rgba(0, 242, 255, 0.1);
+        }
+
+        .fish-head textarea {
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            border: none;
+            color: var(--accent-cyan);
+            font-family: 'Inter', sans-serif;
+            font-weight: 900;
+            font-size: 1.1rem;
+            text-align: center;
+            resize: none;
+            outline: none;
+        }
+
+        .fish-head textarea::placeholder {
+            color: rgba(0, 242, 255, 0.3);
+        }
+
+        /* Categories (Bones) */
+        .category {
+            position: absolute;
+            width: 250px;
+        }
+
+        /* Top Categories */
+        .cat-top {
+            bottom: 50%;
+            transform-origin: bottom left;
+        }
+
+        .cat-top::before {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 20px;
+            width: 2px;
+            height: 100px;
+            background: linear-gradient(to top, var(--accent-cyan), transparent);
+            transform: rotate(30deg);
+            transform-origin: bottom center;
+        }
+
+        /* Bottom Categories */
+        .cat-bottom {
+            top: 50%;
+        }
+
+        .cat-bottom::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 20px;
+            width: 2px;
+            height: 100px;
+            background: linear-gradient(to bottom, var(--accent-purple), transparent);
+            transform: rotate(-30deg);
+            transform-origin: top center;
+        }
+
+        /* Positions */
+        .c1 {
+            left: 100px;
+        }
+
+        .c2 {
+            left: 400px;
+        }
+
+        .c3 {
+            left: 700px;
+        }
+
+        /* The Box for the Category Title */
+        .cat-box {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            /* for top */
+            margin-top: 50px;
+            /* for bottom to push down past the angled line */
+            position: relative;
+            left: 50px;
+            /* shift right to align with angled line tip */
+        }
+
+        .cat-top .cat-box {
+            margin-bottom: 80px;
+        }
+
+        .cat-title {
+            color: var(--accent-cyan);
+            font-weight: bold;
+            text-transform: uppercase;
+            font-size: 0.9rem;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .cat-bottom .cat-title {
+            color: var(--accent-purple);
+        }
+
+        /* Input List */
+        .input-list {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .input-item {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid transparent;
+            color: white;
+            padding: 5px 8px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            outline: none;
+            transition: all 0.2s;
+        }
+
+        .input-item:focus {
+            background: rgba(0, 0, 0, 0.5);
+            border-color: var(--accent-cyan);
+        }
+
+        .cat-bottom .input-item:focus {
+            border-color: var(--accent-purple);
+        }
+
+        /* Print Styles */
+        @media print {
+
+            header,
+            .instructions {
+                display: none;
+            }
+
+            body {
+                background: white;
+                color: black;
+                -webkit-print-color-adjust: exact;
+            }
+
+            .workspace {
+                padding: 0;
+                margin: 0;
+                display: block;
+            }
+
+            .ishikawa-wrapper {
+                transform: scale(0.8);
+                left: -50px;
+            }
+
+            /* High contrast for print */
+            .fish-head,
+            .cat-box {
+                background: white;
+                border: 2px solid black;
+                box-shadow: none;
+            }
+
+            .spine,
+            .cat-top::before,
+            .cat-bottom::before {
+                background: black !important;
+                box-shadow: none;
+            }
+
+            .fish-head textarea,
+            .cat-title,
+            .input-item {
+                color: black !important;
+                background: transparent !important;
+            }
+
+            .spine::after {
+                border-left-color: black;
+            }
+
+            /* Remove empty inputs in print to be cleaner? Or keep lines? */
+            .input-item {
+                border-bottom: 1px solid #ccc;
+                border-radius: 0;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div>
+            <h1>Ishikawa Builder</h1>
+        </div>
+        <div class="actions">
+            <!-- <button class="secondary" onclick="clearAll()">Borrar Todo</button> -->
+            <button onclick="window.print()">🖨️ Imprimir / Guardar PDF</button>
+        </div>
+    </header>
+
+    <div class="instructions">
+        Escribe directamente en los recuadros. Haz clic en el problema o en las líneas de cada categoría para editar.
+    </div>
+
+    <div class="workspace">
+        <div class="ishikawa-wrapper">
+            <div class="spine"></div>
+
+            <!-- Fish Head -->
+            <div class="fish-head-container">
+                <div class="fish-head">
+                    <textarea placeholder="ESCRIBE TU PROBLEMA AQUÍ"></textarea>
+                </div>
+            </div>
+
+            <!-- Top Row -->
+            <div class="category cat-top c1">
+                <div class="cat-box">
+                    <div class="cat-title">🖥️ Maquinaria</div>
+                    <div class="input-list">
+                        <input class="input-item" placeholder="Causa 1..." />
+                        <input class="input-item" placeholder="Causa 2..." />
+                        <input class="input-item" placeholder="Causa 3..." />
+                    </div>
+                </div>
+            </div>
+
+            <div class="category cat-top c2">
+                <div class="cat-box">
+                    <div class="cat-title">🪜 Método</div>
+                    <div class="input-list">
+                        <input class="input-item" placeholder="Causa 1..." />
+                        <input class="input-item" placeholder="Causa 2..." />
+                        <input class="input-item" placeholder="Causa 3..." />
+                    </div>
+                </div>
+            </div>
+
+            <div class="category cat-top c3">
+                <div class="cat-box">
+                    <div class="cat-title">📦 Material</div>
+                    <div class="input-list">
+                        <input class="input-item" placeholder="Causa 1..." />
+                        <input class="input-item" placeholder="Causa 2..." />
+                        <input class="input-item" placeholder="Causa 3..." />
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom Row -->
+            <div class="category cat-bottom c1">
+                <div class="cat-box">
+                    <div class="cat-title">📏 Medición</div>
+                    <div class="input-list">
+                        <input class="input-item" placeholder="Causa 1..." />
+                        <input class="input-item" placeholder="Causa 2..." />
+                        <input class="input-item" placeholder="Causa 3..." />
+                    </div>
+                </div>
+            </div>
+
+            <div class="category cat-bottom c2">
+                <div class="cat-box">
+                    <div class="cat-title">🏠 Medio Ambiente</div>
+                    <div class="input-list">
+                        <input class="input-item" placeholder="Causa 1..." />
+                        <input class="input-item" placeholder="Causa 2..." />
+                        <input class="input-item" placeholder="Causa 3..." />
+                    </div>
+                </div>
+            </div>
+
+            <div class="category cat-bottom c3">
+                <div class="cat-box">
+                    <div class="cat-title">👥 Mano de Obra</div>
+                    <div class="input-list">
+                        <input class="input-item" placeholder="Causa 1..." />
+                        <input class="input-item" placeholder="Causa 2..." />
+                        <input class="input-item" placeholder="Causa 3..." />
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function clearAll() {
+            document.querySelectorAll('input, textarea').forEach(el => el.value = '');
+        }
+    </script>
+</body>
+
+</html>
