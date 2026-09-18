@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cotizador de Muebles — Prototipo</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --brand: #8B5E3C;
+            --brand-dark: #5C3A21;
+            --brand-light: #F5EDE4;
+            --accent: #C97B3D;
+            --text-main: #2A2320;
+            --text-dim: #7A7068;
+            --border: #E4D9CC;
+            --bg: #FBF8F5;
+            --white: #ffffff;
+            --danger: #C0392B;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            background: var(--white);
+            border-bottom: 1px solid var(--border);
+            padding: 14px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 50;
+        }
+
+        .brand { display: flex; align-items: center; gap: 10px; }
+        .brand-logo {
+            width: 36px; height: 36px; border-radius: 8px;
+            background: linear-gradient(135deg, var(--brand), var(--accent));
+        }
+        .brand h1 { font-size: 1.1rem; color: var(--brand-dark); }
+        .brand span { font-size: 0.75rem; color: var(--text-dim); display: block; }
+
+        .seller { font-size: 0.85rem; color: var(--text-dim); text-align: right; }
+        .seller strong { color: var(--text-main); }
+
+        /* Layout */
+        .app { display: flex; flex: 1; min-height: 0; }
+
+        /* Sidebar categorías */
+        .categories {
+            width: 220px;
+            background: var(--white);
+            border-right: 1px solid var(--border);
+            padding: 16px 10px;
+            overflow-y: auto;
+        }
+        .categories h2 {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: .05em;
+            color: var(--text-dim);
+            padding: 0 10px 10px;
+        }
+        .cat-btn {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border: none;
+            background: transparent;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            color: var(--text-main);
+            text-align: left;
+            margin-bottom: 4px;
+            transition: background .15s;
+        }
+        .cat-btn:hover { background: var(--brand-light); }
+        .cat-btn.active { background: var(--brand); color: white; }
+        .cat-btn .count {
+            margin-left: auto;
+            font-size: 0.7rem;
+            color: var(--text-dim);
+            background: var(--brand-light);
+            padding: 2px 7px;
+            border-radius: 10px;
+        }
+        .cat-btn.active .count { background: rgba(255,255,255,.25); color: white; }
+
+        /* Catálogo central */
+        .catalog {
+            flex: 1;
+            padding: 20px 24px;
+            overflow-y: auto;
+        }
+        .catalog-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .catalog-header h2 { font-size: 1.3rem; color: var(--brand-dark); }
+        .catalog-header .sub { font-size: 0.85rem; color: var(--text-dim); }
+
+        .search {
+            padding: 9px 14px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.85rem;
+            width: 220px;
+            font-family: inherit;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 16px;
+        }
+
+        .card {
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            transition: box-shadow .15s, transform .15s;
+        }
+        .card:hover { box-shadow: 0 6px 18px rgba(92,58,33,0.12); transform: translateY(-2px); }
+
+        .card-img {
+            height: 140px;
+            background-size: cover;
+            background-position: center;
+            background-color: var(--brand-light);
+            position: relative;
+        }
+        .card-img .badge {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            background: rgba(0,0,0,.55);
+            color: white;
+            font-size: 0.65rem;
+            padding: 2px 8px;
+            border-radius: 10px;
+        }
+
+        .card-body { padding: 12px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+        .card-body h3 { font-size: 0.95rem; }
+        .card-body .desc { font-size: 0.78rem; color: var(--text-dim); line-height: 1.3; min-height: 32px; }
+        .card-body .price {
+            font-weight: 700;
+            color: var(--brand-dark);
+            font-size: 1.05rem;
+            margin-top: 4px;
+        }
+        .card-body .price small { font-weight: 400; font-size: 0.7rem; color: var(--text-dim); }
+
+        .card-actions { display: flex; gap: 6px; margin-top: 8px; }
+        .btn {
+            border: none;
+            border-radius: 6px;
+            padding: 8px 10px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: inherit;
+            transition: opacity .15s;
+        }
+        .btn:hover { opacity: 0.88; }
+        .btn-primary { background: var(--brand); color: white; flex: 1; }
+        .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text-main); }
+
+        /* Carrito lateral */
+        .cart {
+            width: 320px;
+            background: var(--white);
+            border-left: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+        }
+        .cart-header {
+            padding: 16px;
+            border-bottom: 1px solid var(--border);
+        }
+        .cart-header h2 { font-size: 1rem; color: var(--brand-dark); }
+        .cart-header .sub { font-size: 0.75rem; color: var(--text-dim); }
+
+        .cart-items { flex: 1; overflow-y: auto; padding: 8px 12px; }
+        .cart-empty { text-align: center; color: var(--text-dim); font-size: 0.85rem; padding: 40px 10px; }
+
+        .cart-item {
+            display: flex;
+            gap: 8px;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border);
+        }
+        .cart-item img { width: 52px; height: 52px; border-radius: 6px; object-fit: cover; background: var(--brand-light); }
+        .cart-item .info { flex: 1; }
+        .cart-item .info .name { font-size: 0.82rem; font-weight: 600; }
+        .cart-item .info .meta { font-size: 0.72rem; color: var(--text-dim); }
+        .cart-item .qty-row { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+        .qty-btn {
+            width: 20px; height: 20px; border-radius: 4px; border: 1px solid var(--border);
+            background: var(--white); cursor: pointer; font-size: 0.8rem; line-height: 1;
+        }
+        .qty-val { font-size: 0.8rem; min-width: 16px; text-align: center; }
+        .cart-item .line-total { font-size: 0.82rem; font-weight: 700; color: var(--brand-dark); white-space: nowrap; }
+        .remove-btn { background: none; border: none; color: var(--danger); cursor: pointer; font-size: 0.7rem; margin-top: 4px; }
+
+        .cart-summary { padding: 14px 16px; border-top: 1px solid var(--border); font-size: 0.85rem; }
+        .cart-summary .row { display: flex; justify-content: space-between; margin-bottom: 6px; color: var(--text-dim); }
+        .cart-summary .row.total { color: var(--text-main); font-weight: 700; font-size: 1.05rem; margin-top: 8px; }
+
+        .btn-generate {
+            width: 100%;
+            margin-top: 10px;
+            padding: 12px;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
+        .btn-generate:disabled { background: var(--border); color: var(--text-dim); cursor: not-allowed; }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,.5);
+            display: none; align-items: center; justify-content: center; z-index: 200; padding: 20px;
+        }
+        .modal-overlay.open { display: flex; }
+        .modal {
+            background: white; border-radius: 12px; width: 100%; max-width: 420px;
+            max-height: 90vh; overflow-y: auto; padding: 20px;
+        }
+        .modal h3 { color: var(--brand-dark); margin-bottom: 4px; }
+        .modal .field { margin-top: 12px; }
+        .modal label { font-size: 0.78rem; color: var(--text-dim); display: block; margin-bottom: 4px; }
+        .modal input {
+            width: 100%; padding: 9px 10px; border: 1px solid var(--border);
+            border-radius: 6px; font-family: inherit; font-size: 0.85rem;
+        }
+        .modal-actions { display: flex; gap: 8px; margin-top: 18px; }
+        .modal-actions .btn { flex: 1; padding: 10px; }
+
+        /* Cotización imprimible (formato corporativo) */
+        #quote-doc { display: none; }
+
+        @media print {
+            header, .categories, .catalog, .cart, .modal-overlay, .instructions { display: none !important; }
+            #quote-doc { display: block !important; }
+            body { background: white; }
+        }
+
+        .quote-page { max-width: 760px; margin: 0 auto; padding: 40px; font-family: 'Inter', sans-serif; color: #2A2320; }
+        .quote-head { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid var(--brand); padding-bottom: 16px; margin-bottom: 20px; }
+        .quote-head .company { display: flex; gap: 12px; align-items: center; }
+        .quote-head .company .logo { width: 46px; height: 46px; border-radius: 8px; background: linear-gradient(135deg, var(--brand), var(--accent)); }
+        .quote-head .company h2 { color: var(--brand-dark); font-size: 1.15rem; }
+        .quote-head .company p { font-size: 0.75rem; color: var(--text-dim); }
+        .quote-head .folio { text-align: right; font-size: 0.8rem; color: var(--text-dim); }
+        .quote-head .folio strong { color: var(--brand-dark); font-size: 1rem; }
+
+        .quote-meta { display: flex; justify-content: space-between; margin-bottom: 20px; font-size: 0.85rem; }
+        .quote-meta div p { margin-bottom: 3px; }
+        .quote-meta .label { color: var(--text-dim); }
+
+        table.quote-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-bottom: 18px; }
+        table.quote-table th { text-align: left; background: var(--brand-light); padding: 8px; color: var(--brand-dark); }
+        table.quote-table td { padding: 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+        table.quote-table td.num { text-align: right; white-space: nowrap; }
+
+        .quote-totals { margin-left: auto; width: 260px; font-size: 0.88rem; }
+        .quote-totals .row { display: flex; justify-content: space-between; padding: 4px 0; }
+        .quote-totals .row.total { border-top: 2px solid var(--brand); font-weight: 700; font-size: 1.05rem; margin-top: 6px; padding-top: 8px; color: var(--brand-dark); }
+
+        .quote-terms { margin-top: 28px; font-size: 0.75rem; color: var(--text-dim); border-top: 1px solid var(--border); padding-top: 12px; }
+        .quote-sign { margin-top: 40px; display: flex; justify-content: space-between; font-size: 0.8rem; }
+        .quote-sign div { width: 45%; border-top: 1px solid var(--text-main); text-align: center; padding-top: 6px; }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div class="brand">
+            <div class="brand-logo"></div>
+            <div>
+                <h1>Muebles del Roble</h1>
+                <span>Cotizador de piso de venta</span>
+            </div>
+        </div>
+        <div class="seller">
+            Vendedor: <strong>Ana Torres</strong><br>
+            Sucursal Centro
+        </div>
+    </header>
+
+    <div class="app">
+        <!-- Categorías -->
+        <aside class="categories">
+            <h2>Categorías</h2>
+            <div id="cat-list"></div>
+        </aside>
+
+        <!-- Catálogo -->
+        <main class="catalog">
+            <div class="catalog-header">
+                <div>
+                    <h2 id="cat-title">Salas</h2>
+                    <div class="sub" id="cat-sub">6 modelos disponibles</div>
+                </div>
+                <input class="search" id="search" placeholder="Buscar modelo...">
+            </div>
+            <div class="grid" id="grid"></div>
+        </main>
+
+        <!-- Carrito -->
+        <aside class="cart">
+            <div class="cart-header">
+                <h2>Cotización en curso</h2>
+                <div class="sub" id="cart-count">0 productos</div>
+            </div>
+            <div class="cart-items" id="cart-items">
+                <div class="cart-empty">Agrega muebles desde el catálogo para armar la cotización.</div>
+            </div>
+            <div class="cart-summary">
+                <div class="row"><span>Subtotal</span><span id="sum-subtotal">$0.00</span></div>
+                <div class="row"><span>IVA (16%)</span><span id="sum-iva">$0.00</span></div>
+                <div class="row total"><span>Total</span><span id="sum-total">$0.00</span></div>
+                <button class="btn-generate" id="btn-open-modal" disabled>Generar cotización (PDF)</button>
+            </div>
+        </aside>
+    </div>
+
+    <!-- Modal datos del cliente -->
+    <div class="modal-overlay" id="modal-overlay">
+        <div class="modal">
+            <h3>Datos de la cotización</h3>
+            <p style="font-size:.8rem;color:var(--text-dim)">Se incluirán en el PDF corporativo.</p>
+            <div class="field">
+                <label>Nombre del cliente</label>
+                <input id="cli-nombre" placeholder="Ej. Juan Pérez">
+            </div>
+            <div class="field">
+                <label>Teléfono</label>
+                <input id="cli-tel" placeholder="Ej. 55 1234 5678">
+            </div>
+            <div class="field">
+                <label>Vigencia de la cotización (días)</label>
+                <input id="cli-vigencia" type="number" value="15">
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-outline" id="btn-cancel">Cancelar</button>
+                <button class="btn btn-primary" id="btn-confirm">Generar PDF</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Documento imprimible -->
+    <div id="quote-doc">
+        <div class="quote-page">
+            <div class="quote-head">
+                <div class="company">
+                    <div class="logo"></div>
+                    <div>
+                        <h2>Muebles del Roble</h2>
+                        <p>Av. Reforma 123, CDMX · Tel. 55 0000 0000 · ventas@mueblesdelroble.mx</p>
+                    </div>
+                </div>
+                <div class="folio">
+                    Cotización<br><strong id="doc-folio">COT-0001</strong>
+                </div>
+            </div>
+            <div class="quote-meta">
+                <div>
+                    <p><span class="label">Cliente:</span> <span id="doc-cliente">—</span></p>
+                    <p><span class="label">Teléfono:</span> <span id="doc-tel">—</span></p>
+                </div>
+                <div>
+                    <p><span class="label">Fecha:</span> <span id="doc-fecha">—</span></p>
+                    <p><span class="label">Vigencia:</span> <span id="doc-vigencia">—</span></p>
+                    <p><span class="label">Vendedor:</span> Ana Torres</p>
+                </div>
+            </div>
+            <table class="quote-table">
+                <thead>
+                    <tr><th>Modelo</th><th>Cant.</th><th>P. Unitario</th><th>Importe</th></tr>
+                </thead>
+                <tbody id="doc-items"></tbody>
+            </table>
+            <div class="quote-totals">
+                <div class="row"><span>Subtotal</span><span id="doc-subtotal">$0.00</span></div>
+                <div class="row"><span>IVA (16%)</span><span id="doc-iva">$0.00</span></div>
+                <div class="row total"><span>Total</span><span id="doc-total">$0.00</span></div>
+            </div>
+            <div class="quote-terms">
+                Cotización válida por el número de días indicado. Precios en pesos mexicanos, no incluyen instalación salvo que se indique. Sujeto a disponibilidad de inventario.
+            </div>
+            <div class="quote-sign">
+                <div>Vendedor</div>
+                <div>Cliente</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ---- Datos de ejemplo (vendrían de la API del catálogo) ----
+        const CATEGORIES = [
+            { id: 'salas', nombre: 'Salas', icon: '🛋️' },
+            { id: 'comedores', nombre: 'Comedores', icon: '🍽️' },
+            { id: 'recamaras', nombre: 'Recámaras', icon: '🛏️' },
+            { id: 'closets', nombre: 'Closets', icon: '🚪' },
+            { id: 'oficina', nombre: 'Oficina', icon: '🪑' },
+        ];
+
+        const PRODUCTS = [
+            { id: 1, cat: 'salas', nombre: 'Sala Milán 3 plazas', desc: 'Tela gris, patas de madera maciza', precio: 12500, img: 'https://placehold.co/300x200/8B5E3C/ffffff?text=Sala+Milan' },
+            { id: 2, cat: 'salas', nombre: 'Sala Roma Seccional', desc: 'Piel sintética café, incluye chaise', precio: 18900, img: 'https://placehold.co/300x200/5C3A21/ffffff?text=Sala+Roma' },
+            { id: 3, cat: 'salas', nombre: 'Sillón Nórdico', desc: 'Individual, tela beige, base metálica', precio: 4300, img: 'https://placehold.co/300x200/C97B3D/ffffff?text=Sillon+Nordico' },
+            { id: 4, cat: 'comedores', nombre: 'Comedor Toscana 6 sillas', desc: 'Mesa de madera de parota, 180cm', precio: 21500, img: 'https://placehold.co/300x200/8B5E3C/ffffff?text=Comedor+Toscana' },
+            { id: 5, cat: 'comedores', nombre: 'Comedor Barra Industrial', desc: '4 bancos, acero y madera', precio: 9800, img: 'https://placehold.co/300x200/5C3A21/ffffff?text=Barra+Industrial' },
+            { id: 6, cat: 'recamaras', nombre: 'Recámara Oslo Queen', desc: 'Cabecera tapizada + 2 buró', precio: 15200, img: 'https://placehold.co/300x200/C97B3D/ffffff?text=Recamara+Oslo' },
+            { id: 7, cat: 'recamaras', nombre: 'Recámara Kids Individual', desc: 'Cama + escritorio integrado', precio: 8700, img: 'https://placehold.co/300x200/8B5E3C/ffffff?text=Recamara+Kids' },
+            { id: 8, cat: 'closets', nombre: 'Closet Modular 2.40m', desc: 'Melamina blanca, 3 puertas corredizas', precio: 11300, img: 'https://placehold.co/300x200/5C3A21/ffffff?text=Closet+Modular' },
+            { id: 9, cat: 'oficina', nombre: 'Escritorio Ejecutivo L', desc: 'Incluye silla ergonómica', precio: 7600, img: 'https://placehold.co/300x200/C97B3D/ffffff?text=Escritorio+Ejecutivo' },
+        ];
+
+        let activeCat = 'salas';
+        let cart = []; // {productId, qty}
+
+        const fmt = n => '$' + n.toLocaleString('es-MX', { minimumFractionDigits: 2 });
+
+        function renderCategories() {
+            const list = document.getElementById('cat-list');
+            list.innerHTML = CATEGORIES.map(c => {
+                const count = PRODUCTS.filter(p => p.cat === c.id).length;
+                return `<button class="cat-btn ${c.id === activeCat ? 'active' : ''}" data-cat="${c.id}">
+                    <span>${c.icon}</span><span>${c.nombre}</span><span class="count">${count}</span>
+                </button>`;
+            }).join('');
+            list.querySelectorAll('.cat-btn').forEach(btn => {
+                btn.addEventListener('click', () => { activeCat = btn.dataset.cat; renderAll(); });
+            });
+        }
+
+        function renderGrid() {
+            const term = document.getElementById('search').value.trim().toLowerCase();
+            const items = PRODUCTS.filter(p => p.cat === activeCat && p.nombre.toLowerCase().includes(term));
+            document.getElementById('cat-title').textContent = CATEGORIES.find(c => c.id === activeCat).nombre;
+            document.getElementById('cat-sub').textContent = `${items.length} modelo${items.length !== 1 ? 's' : ''} disponible${items.length !== 1 ? 's' : ''}`;
+
+            const grid = document.getElementById('grid');
+            grid.innerHTML = items.map(p => `
+                <div class="card">
+                    <div class="card-img" style="background-image:url('${p.img}')">
+                        <span class="badge">${CATEGORIES.find(c => c.id === p.cat).nombre}</span>
+                    </div>
+                    <div class="card-body">
+                        <h3>${p.nombre}</h3>
+                        <div class="desc">${p.desc}</div>
+                        <div class="price">${fmt(p.precio)} <small>c/u</small></div>
+                        <div class="card-actions">
+                            <button class="btn btn-primary" data-add="${p.id}">Agregar</button>
+                        </div>
+                    </div>
+                </div>
+            `).join('') || `<div style="color:var(--text-dim);padding:20px;">Sin resultados.</div>`;
+
+            grid.querySelectorAll('[data-add]').forEach(btn => {
+                btn.addEventListener('click', () => addToCart(Number(btn.dataset.add)));
+            });
+        }
+
+        function addToCart(productId) {
+            const existing = cart.find(i => i.productId === productId);
+            if (existing) existing.qty += 1;
+            else cart.push({ productId, qty: 1 });
+            renderCart();
+        }
+
+        function changeQty(productId, delta) {
+            const item = cart.find(i => i.productId === productId);
+            if (!item) return;
+            item.qty += delta;
+            if (item.qty <= 0) cart = cart.filter(i => i.productId !== productId);
+            renderCart();
+        }
+
+        function removeFromCart(productId) {
+            cart = cart.filter(i => i.productId !== productId);
+            renderCart();
+        }
+
+        function cartTotals() {
+            const subtotal = cart.reduce((sum, i) => {
+                const p = PRODUCTS.find(p => p.id === i.productId);
+                return sum + p.precio * i.qty;
+            }, 0);
+            const iva = subtotal * 0.16;
+            return { subtotal, iva, total: subtotal + iva };
+        }
+
+        function renderCart() {
+            const container = document.getElementById('cart-items');
+            if (cart.length === 0) {
+                container.innerHTML = `<div class="cart-empty">Agrega muebles desde el catálogo para armar la cotización.</div>`;
+            } else {
+                container.innerHTML = cart.map(i => {
+                    const p = PRODUCTS.find(p => p.id === i.productId);
+                    return `
+                    <div class="cart-item">
+                        <img src="${p.img}">
+                        <div class="info">
+                            <div class="name">${p.nombre}</div>
+                            <div class="meta">${fmt(p.precio)} c/u</div>
+                            <div class="qty-row">
+                                <button class="qty-btn" data-dec="${p.id}">−</button>
+                                <span class="qty-val">${i.qty}</span>
+                                <button class="qty-btn" data-inc="${p.id}">+</button>
+                            </div>
+                            <button class="remove-btn" data-remove="${p.id}">Quitar</button>
+                        </div>
+                        <div class="line-total">${fmt(p.precio * i.qty)}</div>
+                    </div>`;
+                }).join('');
+
+                container.querySelectorAll('[data-inc]').forEach(b => b.addEventListener('click', () => changeQty(Number(b.dataset.inc), 1)));
+                container.querySelectorAll('[data-dec]').forEach(b => b.addEventListener('click', () => changeQty(Number(b.dataset.dec), -1)));
+                container.querySelectorAll('[data-remove]').forEach(b => b.addEventListener('click', () => removeFromCart(Number(b.dataset.remove))));
+            }
+
+            const totalItems = cart.reduce((s, i) => s + i.qty, 0);
+            document.getElementById('cart-count').textContent = `${totalItems} producto${totalItems !== 1 ? 's' : ''}`;
+
+            const { subtotal, iva, total } = cartTotals();
+            document.getElementById('sum-subtotal').textContent = fmt(subtotal);
+            document.getElementById('sum-iva').textContent = fmt(iva);
+            document.getElementById('sum-total').textContent = fmt(total);
+
+            document.getElementById('btn-open-modal').disabled = cart.length === 0;
+        }
+
+        function renderAll() {
+            renderCategories();
+            renderGrid();
+        }
+
+        document.getElementById('search').addEventListener('input', renderGrid);
+
+        // Modal
+        const overlay = document.getElementById('modal-overlay');
+        document.getElementById('btn-open-modal').addEventListener('click', () => overlay.classList.add('open'));
+        document.getElementById('btn-cancel').addEventListener('click', () => overlay.classList.remove('open'));
+
+        document.getElementById('btn-confirm').addEventListener('click', () => {
+            const nombre = document.getElementById('cli-nombre').value || 'Cliente de mostrador';
+            const tel = document.getElementById('cli-tel').value || '—';
+            const vigencia = document.getElementById('cli-vigencia').value || '15';
+
+            document.getElementById('doc-folio').textContent = 'COT-' + String(Math.floor(1000 + Math.random() * 9000));
+            document.getElementById('doc-cliente').textContent = nombre;
+            document.getElementById('doc-tel').textContent = tel;
+            document.getElementById('doc-fecha').textContent = new Date().toLocaleDateString('es-MX');
+            document.getElementById('doc-vigencia').textContent = vigencia + ' días';
+
+            document.getElementById('doc-items').innerHTML = cart.map(i => {
+                const p = PRODUCTS.find(p => p.id === i.productId);
+                return `<tr>
+                    <td><strong>${p.nombre}</strong><br><span style="color:var(--text-dim);font-size:.75rem">${p.desc}</span></td>
+                    <td class="num">${i.qty}</td>
+                    <td class="num">${fmt(p.precio)}</td>
+                    <td class="num">${fmt(p.precio * i.qty)}</td>
+                </tr>`;
+            }).join('');
+
+            const { subtotal, iva, total } = cartTotals();
+            document.getElementById('doc-subtotal').textContent = fmt(subtotal);
+            document.getElementById('doc-iva').textContent = fmt(iva);
+            document.getElementById('doc-total').textContent = fmt(total);
+
+            overlay.classList.remove('open');
+            window.print();
+        });
+
+        renderAll();
+        renderCart();
+    </script>
+</body>
+
+</html>
