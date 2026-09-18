@@ -60,6 +60,7 @@
         /* Sidebar categorías */
         .categories {
             width: 220px;
+            flex-shrink: 0;
             background: var(--white);
             border-right: 1px solid var(--border);
             padding: 16px 10px;
@@ -190,6 +191,7 @@
         /* Carrito lateral */
         .cart {
             width: 320px;
+            flex-shrink: 0;
             background: var(--white);
             border-left: 1px solid var(--border);
             display: flex;
@@ -198,9 +200,51 @@
         .cart-header {
             padding: 16px;
             border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
         }
         .cart-header h2 { font-size: 1rem; color: var(--brand-dark); }
         .cart-header .sub { font-size: 0.75rem; color: var(--text-dim); }
+        .cart-close { display: none; }
+
+        /* Botón flotante del carrito (solo móvil) */
+        .cart-fab {
+            display: none;
+            position: fixed;
+            left: 16px;
+            right: 16px;
+            bottom: 16px;
+            z-index: 90;
+            background: var(--brand);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            padding: 13px 16px;
+            font-family: inherit;
+            font-weight: 700;
+            font-size: 0.9rem;
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 8px 24px rgba(92,58,33,0.3);
+            cursor: pointer;
+        }
+        .cart-fab .badge-count {
+            background: rgba(255,255,255,.25);
+            border-radius: 20px;
+            padding: 2px 9px;
+            font-size: 0.75rem;
+            margin-right: 8px;
+        }
+        .cart-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,.4);
+            z-index: 95;
+        }
 
         .cart-items { flex: 1; overflow-y: auto; padding: 8px 12px; }
         .cart-empty { text-align: center; color: var(--text-dim); font-size: 0.85rem; padding: 40px 10px; }
@@ -261,6 +305,83 @@
         }
         .modal-actions { display: flex; gap: 8px; margin-top: 18px; }
         .modal-actions .btn { flex: 1; padding: 10px; }
+
+        /* ---- Responsive: móvil ---- */
+        @media (max-width: 860px) {
+            header { padding: 12px 16px; }
+            .brand h1 { font-size: 1rem; }
+            .seller { font-size: 0.75rem; }
+
+            .app { flex-direction: column; }
+
+            /* Categorías como chips horizontales */
+            .categories {
+                width: 100%;
+                border-right: none;
+                border-bottom: 1px solid var(--border);
+                padding: 10px 12px;
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+            .categories h2 { display: none; }
+            #cat-list {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+            .cat-btn {
+                width: auto;
+                flex-shrink: 0;
+                white-space: nowrap;
+                margin-bottom: 0;
+                padding: 8px 12px;
+            }
+
+            .catalog { padding: 16px; }
+            .catalog-header h2 { font-size: 1.1rem; }
+            .search { width: 100%; }
+
+            .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+            .card-img { height: 110px; }
+            .card-body { padding: 10px; }
+
+            /* El carrito se convierte en panel deslizable desde abajo */
+            .cart {
+                position: fixed;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                width: 100%;
+                max-height: 82vh;
+                border-left: none;
+                border-top: 1px solid var(--border);
+                border-radius: 18px 18px 0 0;
+                box-shadow: 0 -8px 30px rgba(42, 35, 32, 0.25);
+                transform: translateY(110%);
+                transition: transform .25s ease;
+                z-index: 100;
+            }
+            body.cart-open .cart { transform: translateY(0); }
+            .cart-close {
+                display: block;
+                background: var(--brand-light);
+                border: none;
+                border-radius: 50%;
+                width: 28px;
+                height: 28px;
+                font-size: 1rem;
+                line-height: 1;
+                color: var(--text-main);
+                cursor: pointer;
+                flex-shrink: 0;
+            }
+
+            .cart-fab { display: flex; }
+            body.cart-open .cart-fab { display: none; }
+            body.cart-open .cart-backdrop { display: block; }
+
+            .modal { max-width: 100%; }
+        }
 
         /* Cotización imprimible (formato corporativo) */
         #quote-doc { display: none; }
@@ -335,10 +456,13 @@
         </main>
 
         <!-- Carrito -->
-        <aside class="cart">
+        <aside class="cart" id="cart">
             <div class="cart-header">
-                <h2>Cotización en curso</h2>
-                <div class="sub" id="cart-count">0 productos</div>
+                <div>
+                    <h2>Cotización en curso</h2>
+                    <div class="sub" id="cart-count">0 productos</div>
+                </div>
+                <button class="cart-close" id="btn-close-cart" aria-label="Cerrar carrito">✕</button>
             </div>
             <div class="cart-items" id="cart-items">
                 <div class="cart-empty">Agrega muebles desde el catálogo para armar la cotización.</div>
@@ -351,6 +475,13 @@
             </div>
         </aside>
     </div>
+
+    <!-- FAB y overlay del carrito (solo móvil) -->
+    <div class="cart-backdrop" id="cart-backdrop"></div>
+    <button class="cart-fab" id="cart-fab">
+        <span><span class="badge-count" id="fab-count">0</span>Ver cotización</span>
+        <span id="fab-total">$0.00</span>
+    </button>
 
     <!-- Modal datos del cliente -->
     <div class="modal-overlay" id="modal-overlay">
@@ -434,16 +565,33 @@
         ];
 
         const PRODUCTS = [
-            { id: 1, cat: 'salas', nombre: 'Sala Milán 3 plazas', desc: 'Tela gris, patas de madera maciza', precio: 12500, img: 'https://placehold.co/300x200/8B5E3C/ffffff?text=Sala+Milan' },
-            { id: 2, cat: 'salas', nombre: 'Sala Roma Seccional', desc: 'Piel sintética café, incluye chaise', precio: 18900, img: 'https://placehold.co/300x200/5C3A21/ffffff?text=Sala+Roma' },
-            { id: 3, cat: 'salas', nombre: 'Sillón Nórdico', desc: 'Individual, tela beige, base metálica', precio: 4300, img: 'https://placehold.co/300x200/C97B3D/ffffff?text=Sillon+Nordico' },
-            { id: 4, cat: 'comedores', nombre: 'Comedor Toscana 6 sillas', desc: 'Mesa de madera de parota, 180cm', precio: 21500, img: 'https://placehold.co/300x200/8B5E3C/ffffff?text=Comedor+Toscana' },
-            { id: 5, cat: 'comedores', nombre: 'Comedor Barra Industrial', desc: '4 bancos, acero y madera', precio: 9800, img: 'https://placehold.co/300x200/5C3A21/ffffff?text=Barra+Industrial' },
-            { id: 6, cat: 'recamaras', nombre: 'Recámara Oslo Queen', desc: 'Cabecera tapizada + 2 buró', precio: 15200, img: 'https://placehold.co/300x200/C97B3D/ffffff?text=Recamara+Oslo' },
-            { id: 7, cat: 'recamaras', nombre: 'Recámara Kids Individual', desc: 'Cama + escritorio integrado', precio: 8700, img: 'https://placehold.co/300x200/8B5E3C/ffffff?text=Recamara+Kids' },
-            { id: 8, cat: 'closets', nombre: 'Closet Modular 2.40m', desc: 'Melamina blanca, 3 puertas corredizas', precio: 11300, img: 'https://placehold.co/300x200/5C3A21/ffffff?text=Closet+Modular' },
-            { id: 9, cat: 'oficina', nombre: 'Escritorio Ejecutivo L', desc: 'Incluye silla ergonómica', precio: 7600, img: 'https://placehold.co/300x200/C97B3D/ffffff?text=Escritorio+Ejecutivo' },
+            { id: 1, cat: 'salas', nombre: 'Sala Milán 3 plazas', desc: 'Tela gris, patas de madera maciza', precio: 12500, tone: 0 },
+            { id: 2, cat: 'salas', nombre: 'Sala Roma Seccional', desc: 'Piel sintética café, incluye chaise', precio: 18900, tone: 1 },
+            { id: 3, cat: 'salas', nombre: 'Sillón Nórdico', desc: 'Individual, tela beige, base metálica', precio: 4300, tone: 2 },
+            { id: 4, cat: 'comedores', nombre: 'Comedor Toscana 6 sillas', desc: 'Mesa de madera de parota, 180cm', precio: 21500, tone: 0 },
+            { id: 5, cat: 'comedores', nombre: 'Comedor Barra Industrial', desc: '4 bancos, acero y madera', precio: 9800, tone: 1 },
+            { id: 6, cat: 'recamaras', nombre: 'Recámara Oslo Queen', desc: 'Cabecera tapizada + 2 buró', precio: 15200, tone: 2 },
+            { id: 7, cat: 'recamaras', nombre: 'Recámara Kids Individual', desc: 'Cama + escritorio integrado', precio: 8700, tone: 0 },
+            { id: 8, cat: 'closets', nombre: 'Closet Modular 2.40m', desc: 'Melamina blanca, 3 puertas corredizas', precio: 11300, tone: 1 },
+            { id: 9, cat: 'oficina', nombre: 'Escritorio Ejecutivo L', desc: 'Incluye silla ergonómica', precio: 7600, tone: 2 },
         ];
+
+        // ---- Imágenes de demo: SVG generado en el momento (no depende de red externa) ----
+        const CATEGORY_ICON = { salas: '🛋️', comedores: '🍽️', recamaras: '🛏️', closets: '🚪', oficina: '🖥️' };
+        const TONES = ['#8B5E3C', '#5C3A21', '#C97B3D'];
+
+        function demoImage(product) {
+            const bg = TONES[product.tone % TONES.length];
+            const icon = CATEGORY_ICON[product.cat] || '🪑';
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="280">
+                <rect width="400" height="280" fill="${bg}"/>
+                <circle cx="60" cy="220" r="90" fill="rgba(255,255,255,0.06)"/>
+                <circle cx="360" cy="40" r="70" fill="rgba(255,255,255,0.06)"/>
+                <text x="200" y="150" font-size="92" text-anchor="middle" dominant-baseline="central">${icon}</text>
+            </svg>`;
+            return 'data:image/svg+xml,' + encodeURIComponent(svg);
+        }
+        PRODUCTS.forEach(p => { p.img = demoImage(p); });
 
         let activeCat = 'salas';
         let cart = []; // {productId, qty}
@@ -558,7 +706,20 @@
             document.getElementById('sum-total').textContent = fmt(total);
 
             document.getElementById('btn-open-modal').disabled = cart.length === 0;
+
+            // FAB del carrito (móvil)
+            document.getElementById('fab-count').textContent = totalItems;
+            document.getElementById('fab-total').textContent = fmt(total);
+            document.getElementById('cart-fab').style.visibility = cart.length === 0 ? 'hidden' : 'visible';
+            if (cart.length === 0) closeMobileCart();
         }
+
+        // Carrito como panel deslizable en móvil
+        function openMobileCart() { document.body.classList.add('cart-open'); }
+        function closeMobileCart() { document.body.classList.remove('cart-open'); }
+        document.getElementById('cart-fab').addEventListener('click', openMobileCart);
+        document.getElementById('cart-backdrop').addEventListener('click', closeMobileCart);
+        document.getElementById('btn-close-cart').addEventListener('click', closeMobileCart);
 
         function renderAll() {
             renderCategories();
